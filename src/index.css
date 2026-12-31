@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-ministry-navy: #0e2439;
+  --color-ministry-navy-light: #16334f;
+  --color-ministry-gold: #9e7b3b;
+  --color-ministry-gold-soft: #f5efe4;
+}
+
+@layer base {
+  html {
+    direction: rtl;
+    font-family: var(--font-sans);
+    background-color: #f6f7f9;
+    color: #102030;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 6mm 5mm 11mm 5mm;
+    @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font-family: "IBM Plex Mono", ui-monospace, sans-serif;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #0e2439;
+    }
+    @bottom-left {
+      content: "© GHASSAN ALESSA";
+      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: #475569;
+    }
+  }
+
+  @page portrait-page {
+    size: A4 portrait;
+    margin: 8mm 7mm 12mm 7mm;
+    @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font-family: "IBM Plex Mono", ui-monospace, sans-serif;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #0e2439;
+    }
+    @bottom-left {
+      content: "© GHASSAN ALESSA";
+      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: #475569;
+    }
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-size: 9px !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-portrait {
+    page: portrait-page;
+  }
+
+  .print-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .print-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    font-size: 8.4px !important;
+    line-height: 1.3 !important;
+  }
+
+  .print-table thead {
+    display: table-header-group;
+  }
+
+  .print-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .print-table td,
+  .print-table tbody th {
+    border: 0.7pt solid #94a3b8 !important;
+    padding: 3px 4px !important;
+    vertical-align: middle !important;
+    word-wrap: break-word !important;
+  }
+
+  .print-table thead th {
+    border: 0.7pt solid #1e3a56 !important;
+    border-bottom: 1.8pt solid #c29a45 !important;
+    padding: 4px 4px !important;
+    background-color: #0e2439 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    vertical-align: middle !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

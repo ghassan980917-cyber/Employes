@@ -1,0 +1,466 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Security Primitives ----------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function emailRoleKey(email) {
+      return email.lower().replace('[^a-zA-Z0-9]', '_');
+    }
+
+    function hasRoleIn(allowedRoles) {
+      return isVerified()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/user_roles/$(emailRoleKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/user_roles/$(emailRoleKey(request.auth.token.email))).data.role in allowedRoles;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'ghassan980917@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        || hasRoleIn(['admin'])
+      );
+    }
+
+    function isEditorOrAdmin() {
+      return isAdmin() || hasRoleIn(['admin', 'editor']);
+    }
+
+    function isWorkspaceReader() {
+      return isAdmin() || hasRoleIn(['admin', 'editor', 'viewer']);
+    }
+
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function isValidDateString(val) {
+      return val is string
+        && val.size() == 10
+        && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidOptionalDate(data, field) {
+      return !(field in data)
+        || (data[field] is string && (data[field] == '' || isValidDateString(data[field])));
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ---------- Validation Blueprints ----------
+
+    function isValidEmployee(data) {
+      return data.keys().hasAll([
+          'fullName',
+          'workId',
+          'civilId',
+          'jobTitle',
+          'hireDate',
+          'phone',
+          'department',
+          'employmentStatus',
+          'shiftAllowance',
+          'siteAllowance',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName',
+          'workId',
+          'fileNumber',
+          'civilId',
+          'jobTitle',
+          'nationality',
+          'grade',
+          'hireDate',
+          'phone',
+          'department',
+          'employmentStatus',
+          'shiftAllowance',
+          'siteAllowance',
+          'notes',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.fullName is string && data.fullName.size() <= 120
+        && data.workId is string && data.workId.size() <= 40
+        && isValidOptionalString(data, 'fileNumber', 40)
+        && data.civilId is string && data.civilId.size() <= 20
+        && (data.civilId == '' || data.civilId.matches('^[0-9]+$'))
+        && data.jobTitle is string && data.jobTitle.size() <= 100
+        && isValidOptionalString(data, 'nationality', 60)
+        && isValidOptionalString(data, 'grade', 60)
+        && data.hireDate is string && (data.hireDate == '' || isValidDateString(data.hireDate))
+        && data.phone is string && data.phone.size() <= 24
+        && data.department is string && data.department.size() <= 100
+        && data.employmentStatus in ['active', 'on_leave']
+        && data.shiftAllowance is bool
+        && data.siteAllowance is bool
+        && isValidOptionalString(data, 'notes', 500)
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isEditorOrAdmin())
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeave(data) {
+      return data.keys().hasAll([
+          'employeeId',
+          'employeeName',
+          'workId',
+          'civilId',
+          'department',
+          'leaveType',
+          'startDate',
+          'endDate',
+          'daysCount',
+          'status',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'employeeId',
+          'employeeName',
+          'workId',
+          'civilId',
+          'department',
+          'leaveType',
+          'customLeaveType',
+          'startDate',
+          'endDate',
+          'daysCount',
+          'permissionTime',
+          'decisionNumber',
+          'decisionDate',
+          'reason',
+          'status',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && (data.employeeId == '' || isValidId(data.employeeId))
+        && data.employeeName is string && data.employeeName.size() <= 120
+        && data.workId is string && data.workId.size() <= 40
+        && data.civilId is string && data.civilId.size() <= 20
+        && (data.civilId == '' || data.civilId.matches('^[0-9]+$'))
+        && data.department is string && data.department.size() <= 100
+        && data.leaveType in [
+          'annual',
+          'emergency',
+          'sick',
+          'hajj',
+          'extension',
+          'unpaid',
+          'resignation',
+          'retirement',
+          'termination',
+          'sports_release',
+          'study_leave',
+          'permission',
+          'custom'
+        ]
+        && isValidOptionalString(data, 'customLeaveType', 80)
+        && data.startDate is string && (data.startDate == '' || isValidDateString(data.startDate))
+        && data.endDate is string && (data.endDate == '' || isValidDateString(data.endDate))
+        && (data.daysCount is int || data.daysCount is float)
+        && data.daysCount >= 0
+        && data.daysCount <= 366
+        && isValidOptionalString(data, 'permissionTime', 60)
+        && isValidOptionalString(data, 'decisionNumber', 60)
+        && isValidOptionalDate(data, 'decisionDate')
+        && isValidOptionalString(data, 'reason', 500)
+        && data.status in ['active', 'completed', 'cancelled']
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isEditorOrAdmin())
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserRole(data) {
+      return data.keys().hasAll([
+          'email',
+          'role',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'email',
+          'displayName',
+          'role',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isValidOptionalString(data, 'displayName', 120)
+        && data.role in ['admin', 'editor', 'viewer']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'action',
+          'entityType',
+          'entityId',
+          'entityName',
+          'summary',
+          'actorUid',
+          'actorEmail',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'action',
+          'entityType',
+          'entityId',
+          'entityName',
+          'summary',
+          'actorUid',
+          'actorEmail',
+          'actorName',
+          'createdAt'
+        ])
+        && data.action in [
+          'create',
+          'update',
+          'delete',
+          'bulk_delete',
+          'import',
+          'bulk_update',
+          'restore',
+          'archive',
+          'role_change'
+        ]
+        && data.entityType in ['employee', 'leave', 'archive', 'backup', 'user_role']
+        && data.entityId is string && data.entityId.size() <= 128
+        && data.entityName is string && data.entityName.size() <= 160
+        && data.summary is string && data.summary.size() <= 400
+        && isValidId(data.actorUid)
+        && data.actorEmail is string && data.actorEmail.size() <= 200
+        && isValidOptionalString(data, 'actorName', 120)
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- Admins Collection ----------
+
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- User Roles (Multi-User RBAC) ----------
+
+    match /user_roles/{roleId} {
+      allow get: if isVerified()
+        && isValidId(roleId)
+        && (
+          (request.auth.token.email is string && roleId == emailRoleKey(request.auth.token.email))
+          || isAdmin()
+        );
+
+      allow list: if isVerified() && isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(roleId)
+        && isValidUserRole(incoming())
+        && roleId == emailRoleKey(incoming().email)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerified()
+        && isValidId(roleId)
+        && isValidUserRole(incoming())
+        && incoming().email == existing().email
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'role',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(roleId)
+        && isAdmin();
+    }
+
+    // ---------- Immutable Audit Logs ----------
+
+    match /audit_logs/{logId} {
+      allow get: if isVerified() && isValidId(logId) && isAdmin();
+      allow list: if isVerified() && isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && request.auth.token.email is string
+        && incoming().actorEmail == request.auth.token.email
+        && incoming().createdAt == request.time
+        && isEditorOrAdmin();
+
+      allow update, delete: if false;
+    }
+
+    // ---------- Employees Collection (Contains PII) ----------
+
+    match /employees/{employeeId} {
+      allow get: if isVerified()
+        && isValidId(employeeId)
+        && (isWorkspaceReader() || isOwner(existing().ownerId));
+
+      allow list: if isVerified()
+        && (resource.data.ownerId == request.auth.uid || isWorkspaceReader());
+
+      allow create: if isVerified()
+        && isValidId(employeeId)
+        && isValidEmployee(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isEditorOrAdmin();
+
+      allow update: if isVerified()
+        && isValidId(employeeId)
+        && isValidEmployee(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isEditorOrAdmin()
+        && (
+          // Action: Update employee profile & allowances
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName',
+            'workId',
+            'fileNumber',
+            'civilId',
+            'jobTitle',
+            'nationality',
+            'grade',
+            'hireDate',
+            'phone',
+            'department',
+            'employmentStatus',
+            'shiftAllowance',
+            'siteAllowance',
+            'notes',
+            'updatedAt'
+          ])
+          // Action: Sync employment status from leave registry
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'employmentStatus',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(employeeId)
+        && isAdmin();
+    }
+
+    // ---------- Leaves & Permissions Collection ----------
+
+    match /leaves/{leaveId} {
+      allow get: if isVerified()
+        && isValidId(leaveId)
+        && (isWorkspaceReader() || isOwner(existing().ownerId));
+
+      allow list: if isVerified()
+        && (resource.data.ownerId == request.auth.uid || isWorkspaceReader());
+
+      allow create: if isVerified()
+        && isValidId(leaveId)
+        && isValidLeave(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isEditorOrAdmin()
+        && (
+          incoming().employeeId == ''
+          || exists(/databases/$(database)/documents/employees/$(incoming().employeeId))
+        );
+
+      allow update: if isVerified()
+        && isValidId(leaveId)
+        && isValidLeave(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().employeeId == existing().employeeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().status != 'cancelled' || isAdmin())
+        && isEditorOrAdmin()
+        && (
+          // Action: Edit leave details (employeeId is immutable)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'employeeName',
+            'workId',
+            'civilId',
+            'department',
+            'leaveType',
+            'customLeaveType',
+            'startDate',
+            'endDate',
+            'daysCount',
+            'permissionTime',
+            'decisionNumber',
+            'decisionDate',
+            'reason',
+            'status',
+            'updatedAt'
+          ])
+          // Action: Transition leave status (e.g. complete or cancel)
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(leaveId)
+        && isAdmin();
+    }
+  }
+}

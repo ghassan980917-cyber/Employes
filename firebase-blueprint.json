@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "Employee": {
+      "title": "Employee",
+      "description": "بيانات موظف في إدارة الخدمات العامة بوزارة الإعلام",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "اسم الموظف الرباعي أو الكامل"
+        },
+        "workId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "رقم هوية العمل"
+        },
+        "fileNumber": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "رقم ملف الموظف"
+        },
+        "civilId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$",
+          "description": "الرقم المدني"
+        },
+        "jobTitle": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "المسمى الوظيفي"
+        },
+        "nationality": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "الجنسية"
+        },
+        "grade": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "الدرجة الوظيفية"
+        },
+        "hireDate": {
+          "type": "string",
+          "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "تاريخ التعيين بصيغة YYYY-MM-DD"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "رقم الهاتف"
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "قسم العمل داخل إدارة الخدمات العامة"
+        },
+        "employmentStatus": {
+          "type": "string",
+          "enum": ["active", "on_leave"],
+          "description": "الحالة الوظيفية: على رأس عمله أو في إجازة"
+        },
+        "shiftAllowance": {
+          "type": "boolean",
+          "description": "هل يستحق بدل نوبة"
+        },
+        "siteAllowance": {
+          "type": "boolean",
+          "description": "هل يستحق بدل موقع"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "ملاحظات إدارية اختيارية"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "معرف المستخدم المسؤول عن السجل"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "تاريخ الإنشاء على الخادم"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "تاريخ آخر تحديث على الخادم"
+        }
+      },
+      "required": [
+        "fullName",
+        "workId",
+        "civilId",
+        "jobTitle",
+        "hireDate",
+        "phone",
+        "department",
+        "employmentStatus",
+        "shiftAllowance",
+        "siteAllowance",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaveRecord": {
+      "title": "LeaveRecord",
+      "description": "سجل إجازة أو استئذان لموظف",
+      "type": "object",
+      "properties": {
+        "employeeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "معرف مستند الموظف"
+        },
+        "employeeName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "اسم الموظف"
+        },
+        "workId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "هوية العمل"
+        },
+        "civilId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$",
+          "description": "الرقم المدني"
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "قسم العمل"
+        },
+        "leaveType": {
+          "type": "string",
+          "enum": [
+            "annual",
+            "emergency",
+            "sick",
+            "hajj",
+            "extension",
+            "unpaid",
+            "resignation",
+            "retirement",
+            "termination",
+            "sports_release",
+            "study_leave",
+            "permission",
+            "custom"
+          ],
+          "description": "نوع الإجازة أو الحالة الإدارية"
+        },
+        "customLeaveType": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "اسم نوع الإجازة المخصص عند اختيار نوع مخصص"
+        },
+        "startDate": {
+          "type": "string",
+          "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "تاريخ بداية الإجازة"
+        },
+        "endDate": {
+          "type": "string",
+          "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "تاريخ نهاية الإجازة"
+        },
+        "daysCount": {
+          "type": "number",
+          "description": "عدد أيام الإجازة"
+        },
+        "permissionTime": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "وقت الاستئذان في حال كان النوع استئذان"
+        },
+        "decisionNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "رقم القرار أو الكتاب الإداري"
+        },
+        "decisionDate": {
+          "type": "string",
+          "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "تاريخ القرار الإداري بصيغة YYYY-MM-DD"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "سبب الإجازة أو ملاحظات"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "cancelled"],
+          "description": "حالة طلب الإجازة"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "معرف المستخدم المسؤول عن السجل"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "تاريخ الإنشاء على الخادم"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "تاريخ آخر تحديث على الخادم"
+        }
+      },
+      "required": [
+        "employeeId",
+        "employeeName",
+        "workId",
+        "civilId",
+        "department",
+        "leaveType",
+        "startDate",
+        "endDate",
+        "daysCount",
+        "status",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "قائمة مشرفي النظام الموثقين",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "البريد الإلكتروني للمشرف"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "اسم المشرف"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "تاريخ التعيين"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "UserRole": {
+      "title": "UserRole",
+      "description": "صلاحيات المستخدمين المصرح لهم باستخدام البرنامج",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "البريد الإلكتروني لحساب Google"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "اسم المستخدم"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "editor", "viewer"],
+          "description": "مستوى الصلاحية: مدير أو محرر أو مشاهد فقط"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "معرف المدير الذي أضاف المستخدم"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "تاريخ الإضافة"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "تاريخ آخر تعديل للصلاحية"
+        }
+      },
+      "required": ["email", "role", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "سجل التعديلات والعمليات الإدارية غير القابل للتعديل",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "delete",
+            "bulk_delete",
+            "import",
+            "bulk_update",
+            "restore",
+            "archive",
+            "role_change"
+          ],
+          "description": "نوع العملية"
+        },
+        "entityType": {
+          "type": "string",
+          "enum": ["employee", "leave", "archive", "backup", "user_role"],
+          "description": "نوع السجل المستهدف"
+        },
+        "entityId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "معرف السجل المستهدف"
+        },
+        "entityName": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "اسم السجل المستهدف"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "ملخص واضح للعملية"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "معرف المستخدم المنفذ"
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "البريد الإلكتروني للمستخدم المنفذ"
+        },
+        "actorName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "اسم المستخدم المنفذ"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "وقت تنفيذ العملية على الخادم"
+        }
+      },
+      "required": [
+        "action",
+        "entityType",
+        "entityId",
+        "entityName",
+        "summary",
+        "actorUid",
+        "actorEmail",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "مجموعة سجلات الموظفين في إدارة الخدمات العامة"
+    },
+    "/leaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveRecord" },
+      "description": "مجموعة سجلات الإجازات والاستئذانات"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "مستندات التحقق من صلاحيات مدير النظام"
+    },
+    "/user_roles/{roleId}": {
+      "schema": { "$ref": "#/entities/UserRole" },
+      "description": "صلاحيات المستخدمين المضافين للعمل المشترك على البرنامج"
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "سجل التعديلات والعمليات غير القابل للتعديل أو الحذف"
+    }
+  }
+}
